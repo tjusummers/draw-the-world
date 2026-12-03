@@ -3,7 +3,8 @@
 The game is a voyage across four worlds. Each level teaches one new idea and
 reuses everything from earlier levels. Every level follows the same loop:
 
-1. **Watch** an animated, stroke-by-stroke demo (with optional read-aloud and slow motion).
+1. **Watch** an animated, stroke-by-stroke demo (with optional read-aloud and slow motion). By default
+   the demo stops after each step and waits until the kid clicks **Ready**, so they can draw along on paper.
 2. **Draw** it on paper.
 3. **Photo**: upload or take a photo, line up the crop box, press *Check my drawing*.
 4. **Score**: 80% or more passes, earns stars and unlocks the next level. Below 80% the kid

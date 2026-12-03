@@ -43,7 +43,17 @@ await page.waitForSelector('#demo path', { state: 'attached' });
 await page.click('#play');
 await page.waitForTimeout(1500);
 check('demo shows step captions', (await page.textContent('#caption')).includes('Step 1'));
+await page.waitForSelector('#ready-box:not([hidden])', { timeout: 10000 });
+check('demo asks the kid to click Ready after a step', (await page.textContent('#ready-box')).includes('Click Ready when you finish this step'));
 await shot('2-level-demo');
+await page.waitForTimeout(2500);
+check('demo waits on step 1 until Ready is clicked', (await page.textContent('#caption')).includes('Step 1'));
+await page.click('#ready');
+await page.waitForTimeout(300);
+check('Ready moves on to step 2', (await page.textContent('#caption')).includes('Step 2') && await page.isHidden('#ready-box'));
+await page.click('#wait'); // turn "wait for me" off: plays straight through
+await page.waitForSelector('#caption:has-text("All done")', { timeout: 30000 });
+check('with "wait for me" off the demo plays to the end', await page.isHidden('#ready-box'));
 
 await page.setInputFiles('#file', await photoOf(1, { seed: 3, wobble: 7, jitter: 10 }));
 await page.waitForSelector('#editor:not([hidden])');
