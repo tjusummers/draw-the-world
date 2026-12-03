@@ -86,13 +86,18 @@ function renderLevel(id) {
           <svg class="demo" id="demo" role="img" aria-label="Step by step drawing of ${esc(level.title)}"></svg>
         </div>
         <div class="demo-side">
-          <div class="bubble" id="caption" aria-live="polite">Press <b>Play</b> to watch!</div>
+          <div class="bubble" id="caption" aria-live="polite">Press <b>Play</b> to watch! I'll wait for you after each step.</div>
+          <div class="ready-box" id="ready-box" hidden>
+            <p id="ready-prompt">✋ Your turn! Draw this step on your paper.<br><b>Click Ready when you finish this step.</b></p>
+            <button class="btn big go" id="ready">✅ Ready!</button>
+          </div>
           <div class="controls">
             <button class="btn" id="play">▶ Play</button>
             <button class="btn ghost" id="prev" aria-label="Previous step">⏮</button>
             <button class="btn ghost" id="next" aria-label="Next step">⏭</button>
             <button class="btn ghost toggle" id="slow" aria-pressed="false" title="Slow motion">🐢 Slow</button>
             <button class="btn ghost toggle" id="voice" aria-pressed="false" title="Read the steps out loud">🔊 Read aloud</button>
+            <button class="btn ghost toggle" id="wait" aria-pressed="true" title="Stop after each step until you click Ready">✋ Wait for me</button>
           </div>
           <ol class="steps" id="steps">
             ${level.steps.map((s, i) => `<li><button data-step="${i}">${esc(s.say)}</button></li>`).join('')}
@@ -132,12 +137,25 @@ function renderLevel(id) {
   const caption = document.getElementById('caption');
   const stepButtons = [...document.querySelectorAll('#steps button')];
   const playBtn = document.getElementById('play');
+  const readyBox = document.getElementById('ready-box');
+  const readyBtn = document.getElementById('ready');
+  const READY_SAY = 'Your turn! Click Ready when you finish this step.';
+  const hideReady = () => { readyBox.hidden = true; };
   const player = new DemoPlayer(document.getElementById('demo'), level, {
     onStep: (i, step) => {
+      hideReady();
       caption.innerHTML = `<b>Step ${i + 1} of ${level.steps.length}</b><br>${esc(step.say)}`;
       stepButtons.forEach((b, k) => b.parentElement.classList.toggle('current', k === i));
     },
+    onWaitReady: (i) => {
+      const last = i === level.steps.length - 1;
+      readyBtn.textContent = last ? '✅ Ready! I finished!' : '✅ Ready for the next step!';
+      readyBox.hidden = false;
+      readyBtn.focus({ preventScroll: true });
+      player.say(READY_SAY, { queue: true });
+    },
     onEnd: () => {
+      hideReady();
       playBtn.textContent = '↺ Watch again';
       caption.innerHTML = '<b>All done!</b><br>Now grab your pencil and draw it on paper. 🎨';
       stepButtons.forEach((b) => b.parentElement.classList.remove('current'));
@@ -145,10 +163,11 @@ function renderLevel(id) {
   });
   player.showFinished();
   playBtn.onclick = () => {
-    if (player.playing) { player.pause(); playBtn.textContent = '▶ Play'; }
+    if (player.playing) { player.pause(); hideReady(); playBtn.textContent = '▶ Play'; }
     else { playBtn.textContent = '⏸ Pause'; player.play(); }
   };
-  const stepTo = (i) => { player.goTo(i); playBtn.textContent = '▶ Play'; };
+  readyBtn.onclick = () => { hideReady(); player.ready(); };
+  const stepTo = (i) => { player.goTo(i); hideReady(); playBtn.textContent = '▶ Play'; };
   document.getElementById('prev').onclick = () => stepTo((player.current < 0 ? 0 : player.current) - 1);
   document.getElementById('next').onclick = () => stepTo(player.current + 1 >= level.steps.length ? 0 : player.current + 1);
   stepButtons.forEach((b) => (b.onclick = () => stepTo(Number(b.dataset.step))));
@@ -158,6 +177,10 @@ function renderLevel(id) {
     fn(on);
   });
   toggle(document.getElementById('slow'), (on) => (player.speed = on ? 0.5 : 1));
+  toggle(document.getElementById('wait'), (on) => {
+    player.waitForReady = on;
+    if (!on && player.waiting) { hideReady(); player.ready(); } // carry on straight away
+  });
   toggle(document.getElementById('voice'), (on) => { player.voice = on; if (on && player.current >= 0) player.say(level.steps[player.current].say); });
 
   const photo = setupPhoto(level);

@@ -44,7 +44,7 @@ npm test
 | File | What it does |
 |------|--------------|
 | `js/levels.js` | Level data: steps, captions and SVG paths (shared by demo and scoring) |
-| `js/demo.js` | Animated stroke-by-stroke demo player with read-aloud |
+| `js/demo.js` | Animated stroke-by-stroke demo player with read-aloud and Ready-button pauses |
 | `js/scoring.js` | Photo → ink → normalise → align → score, all in the browser |
 | `js/progress.js` | Unlocks and best scores, saved in localStorage |
 | `js/app.js` | Map, level page, photo crop, results |

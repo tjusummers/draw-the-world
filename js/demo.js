@@ -1,17 +1,23 @@
 // Animated stroke-by-stroke demo. Each path "draws itself" with a pencil
 // tip following the line, one step at a time, with an optional read-aloud
-// voice for kids who are still learning to read.
+// voice for kids who are still learning to read. With "wait for me" on, the
+// demo stops after every step until the kid presses Ready, so they can draw
+// along on paper one step at a time.
 
 const NS = 'http://www.w3.org/2000/svg';
 
 export class DemoPlayer {
-  constructor(svg, level, { onStep, onEnd } = {}) {
+  constructor(svg, level, { onStep, onEnd, onWaitReady } = {}) {
     this.svg = svg;
     this.level = level;
     this.onStep = onStep || (() => {});
     this.onEnd = onEnd || (() => {});
+    this.onWaitReady = onWaitReady || (() => {});
     this.speed = 1;
     this.voice = false;
+    this.waitForReady = true;
+    this.waiting = false;
+    this.readyResolve = null;
     this.playing = false;
     this.token = 0;
     this.build();
@@ -64,7 +70,8 @@ export class DemoPlayer {
       if (token !== this.token) return;
       await this.animateStep(i, token);
       if (token !== this.token) return;
-      await this.wait(900 / this.speed, token);
+      if (this.waitForReady) await this.waitReady(i);
+      else await this.wait(900 / this.speed, token);
     }
     if (token !== this.token) return;
     this.playing = false;
@@ -105,6 +112,24 @@ export class DemoPlayer {
     });
   }
 
+  // Hold on this step until ready() is called (or the demo is paused/moved).
+  waitReady(i) {
+    this.tip.style.display = 'none';
+    return new Promise((resolve) => {
+      this.waiting = true;
+      this.readyResolve = resolve;
+      this.onWaitReady(i, this.steps[i]);
+    });
+  }
+
+  // The kid finished this step on paper: carry on with the next one.
+  ready() {
+    const resolve = this.readyResolve;
+    this.readyResolve = null;
+    this.waiting = false;
+    if (resolve) resolve();
+  }
+
   wait(ms, token) {
     return new Promise((resolve) => {
       const t = setTimeout(resolve, ms);
@@ -114,6 +139,7 @@ export class DemoPlayer {
 
   pause() {
     this.token++;
+    this.ready(); // release a pending Ready wait; the old token makes play() stop
     this.playing = false;
     this.tip.style.display = 'none';
     if (this.current >= 0) this.showUpTo(this.current + 1, this.current);
@@ -137,9 +163,9 @@ export class DemoPlayer {
     this.steps.forEach((s) => s.paths.forEach(({ el }) => el.classList.remove('active')));
   }
 
-  say(text) {
+  say(text, { queue = false } = {}) {
     if (!this.voice || !('speechSynthesis' in window)) return;
-    speechSynthesis.cancel();
+    if (!queue) speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.rate = 0.9;
     u.pitch = 1.1;
